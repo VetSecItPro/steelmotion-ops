@@ -14,7 +14,7 @@ All notable changes to this skill collection. Format: [Keep a Changelog](https:/
 - `/browse`, `/qatest` and `/design` drive the browser with playwright-cli instead of Playwright MCP.
 - `ci-local.sh` removes the folders of runs that died; the skill router leaves out skills git does not track.
 - `install.sh` also installs `cross-review.sh` and its tests.
-- The leak check skips the gitignored `.reports/` folder.
+- The leak check skips `.reports/` when git ignores it and tracks nothing in it.
 
 ## 2026-11-17
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,7 +31,7 @@ PUBLIC_PATTERNS: dict[str, str] = {
     "Tailscale address": r"\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b",
 }
 
-SKIP_DIRS = {".git", "__pycache__", "node_modules", ".reports"}  # .reports is gitignored: local run records, never published
+SKIP_DIRS = {".git", "__pycache__", "node_modules"}
 SKIP_FILES = {".sync-rules.local.json", "leak_check.py", "test_publishing.py"}  # the last two hold the patterns and planted cases
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".json", ".yml", ".yaml", ".txt", ""}
 LOCAL_RULES = ".sync-rules.local.json"
@@ -50,11 +51,20 @@ def compile_patterns(local_terms: list[str]) -> list[tuple[str, re.Pattern[str]]
     return out
 
 
+def run_records_ignored(root: Path) -> bool:
+    """True when git ignores .reports/ and tracks nothing in it: local run records, never published."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    tracked = git("ls-files", "--", ".reports")
+    return tracked.returncode == 0 and not tracked.stdout.strip() and git("check-ignore", "-q", ".reports/x").returncode == 0
+
+
 def files(root: Path):
+    skip = SKIP_DIRS | ({".reports"} if run_records_ignored(root) else set())
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.name in SKIP_FILES or path.name == ".DS_Store":
             continue
-        if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
+        if any(part in skip for part in path.relative_to(root).parts):
             continue
         if path.suffix in TEXT_SUFFIXES:
             yield path
