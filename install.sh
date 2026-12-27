@@ -56,13 +56,13 @@ for file in "$SRC/standards/"*.md; do
 done
 
 TOOLS=0
-for rel in ci-local.sh generate-skill-router.py check-skill-router.sh templates/backlog.md agents/readonly-verifier.md agents/scoped-implementer.md; do
+for rel in ci-local.sh cross-review.sh cross-review-test.sh generate-skill-router.py check-skill-router.sh templates/backlog.md agents/readonly-verifier.md agents/scoped-implementer.md; do
   [ -f "$SRC/$rel" ] || continue
   backup "$CLAUDE_DIR/$rel"
   cp "$SRC/$rel" "$CLAUDE_DIR/$rel"
   TOOLS=$((TOOLS + 1))
 done
-chmod +x "$CLAUDE_DIR/ci-local.sh" "$CLAUDE_DIR/check-skill-router.sh" 2>/dev/null || true
+chmod +x "$CLAUDE_DIR/ci-local.sh" "$CLAUDE_DIR/cross-review.sh" "$CLAUDE_DIR/cross-review-test.sh" "$CLAUDE_DIR/check-skill-router.sh" 2>/dev/null || true
 
 echo ""
 echo "Installed $SKILLS skills, $COMMANDS commands, $STANDARDS standards and $TOOLS helper files into $CLAUDE_DIR"

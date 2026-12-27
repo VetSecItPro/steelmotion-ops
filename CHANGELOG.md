@@ -2,6 +2,20 @@
 
 All notable changes to this skill collection. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-27
+
+### Added
+- `/mdmp`: five more lenses (runtime, data, AI behavior, people on the receiving end, build order and reuse), twelve in all, and a review mode that finds the gaps in a plan already decided.
+- `/gh-ship`: a self-review and a second-model review (`cross-review.sh`, using Codex and Antigravity when installed) before a pull request opens; `--match-head-commit` on every merge; `history-fold.py --check` validates each run's record.
+- Standard `BROWSER_AUTOMATION`: house rules and the command map for playwright-cli.
+- `CLEANUP_PROTOCOL`: how sessions, tests and scripts clean up their temp folders on macOS.
+
+### Changed
+- `/browse`, `/qatest` and `/design` drive the browser with playwright-cli instead of Playwright MCP.
+- `ci-local.sh` removes the folders of runs that died; the skill router leaves out skills git does not track.
+- `install.sh` also installs `cross-review.sh` and its tests.
+- The leak check skips `.reports/` when git ignores it and tracks nothing in it.
+
 ## 2026-11-17
 
 ### Added

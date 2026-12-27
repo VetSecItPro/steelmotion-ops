@@ -2,6 +2,7 @@
 and pass a clean one, so a silently broken pattern cannot report a clean tree."""
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,6 +50,24 @@ class LeakCheckTests(unittest.TestCase):
     def test_an_empty_tree_is_refused_not_called_clean(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(leak_check.main(["leak_check", tmp]), 1)
+
+    def test_run_records_are_skipped_only_when_git_ignores_them_and_tracks_none(self):
+        def git(tmp, *args):
+            subprocess.run(["git", "-C", tmp, *args], check=True, capture_output=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            record = Path(tmp) / ".reports" / "run.md"
+            record.parent.mkdir()
+            record.write_text(PLANTED["internal ticket number"])
+            (Path(tmp) / "doc.md").write_text("fine")
+            scan = lambda: leak_check.scan(Path(tmp), leak_check.compile_patterns([]))
+            hit = [".reports/run.md:1: internal ticket number"]
+            git(tmp, "init", "-q")
+            git(tmp, "config", "core.excludesfile", "/dev/null")  # a personal global gitignore must not decide this test
+            self.assertEqual(scan(), hit, "not ignored: it could be committed")
+            (Path(tmp) / ".gitignore").write_text(".reports/\n")
+            self.assertEqual(scan(), [], "ignored and untracked")
+            git(tmp, "add", "-f", ".reports/run.md")
+            self.assertEqual(scan(), hit, "tracked by force: it would be published")
 
     def test_the_published_tree_is_clean(self):
         hits = leak_check.scan(ROOT, leak_check.compile_patterns(leak_check.load_local_terms(ROOT)))

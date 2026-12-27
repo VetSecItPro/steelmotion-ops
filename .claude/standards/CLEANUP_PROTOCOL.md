@@ -1,8 +1,28 @@
 # Resource Cleanup Protocol for All Skills
 
-**Version:** 1.0
-**Applies to:** All skills in `~/.claude/commands/`
+**Version:** 1.1
+**Applies to:** every session, test and script (section "Temp files", 2026-12-27), and all skills
 **Companion to:** [Context Management Protocol](./CONTEXT_MANAGEMENT.md), [Status Update Protocol](./STATUS_UPDATES.md), [Agent Orchestration Protocol](./AGENT_ORCHESTRATION.md)
+
+---
+
+## Temp files: every session, test and script
+
+Every session cleans up after itself. Measured on 2026-12-25: about 216,000 entries in the MacBook's temp folder, enough to slow
+scripts started from it and time out five tests, and 40 GB in the iMac's, mostly Xcode build folders.
+
+1. **Work in one folder of your own and delete it on exit, also after a failure.**
+   - Shell: `d=$(mktemp -d "${TMPDIR:-/tmp}/myjob.XXXXXX") || exit 1; trap 'rm -rf "$d"' EXIT`
+   - Python: `with tempfile.TemporaryDirectory() as d:`
+2. **On macOS `mktemp` ignores `TMPDIR` unless you give it a path.** Bare, `-d` and `-t` all write to the per-user temp
+   folder (tested 2026-12-25), so always pass the full template, as above.
+3. **Swift and Xcode:** a SwiftPM build leaves `TemporaryDirectory.*` folders even when it succeeds. Run it with `TMPDIR`
+   set to your own folder, and give `xcodebuild` one fixed `-derivedDataPath` per purpose, reused, not a new one per run.
+4. **A trap does not run when the process is killed outright.** A script that runs often puts its process number in the
+   folder name and, at its next start, removes folders whose process is gone (model: `ci-local.sh`).
+5. **Never hide a failed delete.** A child still writing makes `rm -rf` or `git worktree remove` stop partway: try again,
+   then say what is left.
+6. **Delete only what you made, and nothing in use.** Anything else: look inside, then ask its owner.
 
 ---
 
@@ -572,4 +592,4 @@ A production-grade skill cleans up after itself. Always.
 
 ---
 
-*Last Updated: 2026-03-31*
+*Last Updated: 2026-12-27*

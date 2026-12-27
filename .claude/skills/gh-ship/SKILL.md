@@ -82,7 +82,7 @@ A worktree, or a `.claude/worktrees/` directory, means assume concurrency.
 
 | # | Stage | Must not be skipped |
 |---|---|---|
-| 0 | Pre-flight: tree classification, exclusion check, `gh` auth, detection, history read | all of it |
+| 0 | Pre-flight: tree classification, unpushed default-branch commits (cut from `origin/<default>`), exclusion check, `gh` auth, detection, history read | all of it |
 | 0.5 | Sibling-repo scan | report siblings; never ship them |
 | 1 | Local validation | the repo's real lint/typecheck/test/build; fix, never suppress; **before the FIRST push of a PR's branch the whole suite runs and a failing suite stops the push** |
 | 2 | Analyze changes | categorize; nothing left after safety filtering = exit early |
@@ -91,18 +91,18 @@ A worktree, or a `.claude/worktrees/` directory, means assume concurrency.
 | 4 | Stage and commit | explicit paths, including every Stage 2.5 file |
 | 5 | Branch | on the default branch: create one and record it as session-created |
 | 6 | Push | read the current branch, push it BY NAME; conflicts: merge the base in, never rebase a pushed branch |
-| 7 | Open PR (skipped by `--push-only`) | `ci-local.sh` passed on HEAD where `.ci-local` exists; reuse an existing PR; after a 5xx or timeout on ANY write, check whether it landed before retrying |
+| 7 | Open PR (skipped by `--push-only`) | PR Steward label check; self-review (7.0) where no review gate; second-model review (7.0b, `cross-review.sh`) on any code diff; CI/agent files named (7.1); `ci-local.sh` passed on HEAD where `.ci-local` exists; reuse an existing PR; after a 5xx or timeout on ANY write, check whether it landed before retrying |
 | 8 | CI + preview | **`.mergeable` BEFORE waiting**; expected check count before any verdict |
-| 8.5 | **Review decision** | read `reviewDecision`; `CHANGES_REQUESTED` = fix loop; a human-only review = exit BLOCKED-ON-HUMAN |
+| 8.5 | **Review decision** | read `reviewDecision`; `CHANGES_REQUESTED` = fix loop, then reply and resolve each thread; a human-only review = exit BLOCKED-ON-HUMAN |
 | 9 | CI fix loop | root cause only, max 3 attempts shared with the review loop; each fix push carries `CI_RERUN_REASON="..."` and reruns the whole CI, so batch fixes |
-| 10 | **Merge** | CI green AND review approved or not required AND preview verified or none; **`--squash`, never `--delete-branch`** |
+| 10 | **Merge** | the operator's go; CI green AND review approved or not required AND preview verified or none; **`--squash --match-head-commit` the sha recorded at green in Stage 8, never `--delete-branch`** |
 | 11 | **Verify production** | HTTP 200 + content marker; merge sha on the default branch |
 | 11.5 | **Verified-merge gate** | before any branch delete |
 | 11.7 | Proactive audit | when due (see `stages.md`); otherwise record "skipped, last ran <date>" |
 | 12 | **Cleanup** | delete this run's branch; then sweep only what is provably redundant (dead worktrees, branches identical to a merged PR head); ensure `delete_branch_on_merge` |
 | 12.5 | CI improvement PR | only when 11.7 found workflow fixes; separate PR, never auto-merged |
 | 12.6 | Mirror sync | only when `.gh-ship-mirrors` declares one; never infer a mirror |
-| 13 | History | one schema row (`recovery.md`), success OR failure; **never commits** |
+| 13 | History | one schema row (`recovery.md`), success OR failure, then `history-fold.py --check` passes; **never commits** |
 | 14 | SITREP | verdict first; ends with "Suggested next" |
 
 **Stages 10-13 are what a long run loses to compaction.** Stage 11.5 gates the only destructive
@@ -129,6 +129,20 @@ tracked, Stage 13 appends to `.git/gh-ship-history.pending.json` and the next ru
 it in; a `.gitignore` comment stating a policy is obeyed; neither means gitignore it and say so.
 **Failed and blocked runs get a row too.** A history of only successes measures nothing.
 
+## Claude Code's /ship and /steward
+
+Built in since Claude Code 2.1.330: `/ship` commits, pushes, opens the PR, runs `/code-review high`, then
+watches up to 7 days; `/steward` only watches. Both fix CI, conflicts and review comments, resolve threads,
+and **never merge**. Only the operator can start them. What this pipeline took from them: the pre-PR
+self-review (7.0), naming CI and agent files (7.1), resolving review threads (8.5), the PR Steward label
+check (7).
+
+**What they bypass, by design:** their git and gh commands run inside Claude Code, so PreToolUse hooks do
+not see them (the push guard, `ci-local.sh`, `CI_RERUN_REASON`, the one-PR-per-block rule), and the watch
+runs git with `core.hooksPath=/dev/null` (pre-commit hooks off). Every fix push reruns the PR's whole CI.
+**Both are switched off** (`CLAUDE_CODE_DISABLE_SHIP=1` in settings.json, operator 2026-12-07); `/gh-ship` is
+the only shipping path. Turning them back on is his call.
+
 ## Rationalization defense
 
 | Rationalization | Do |
@@ -141,6 +155,8 @@ it in; a `.gitignore` comment stating a policy is obeyed; neither means gitignor
 | "The bot is wrong, dismiss it" | Reply with evidence, push the commit that makes it checkable, let the re-run decide |
 | "The write 502'd, retry it" | Check whether it landed; "already exists" is success |
 | "This test is probably flaky" | Investigate; quarantine only with an explicit operator decision |
+| "CI was green a minute ago, merge" | `--match-head-commit` the sha CI passed on; a later push is untested |
+| "The classifier refused, use the REST fallback" | A refusal is an answer: `blocked-on-operator`, ask in one line |
 | "PR says merged, safe to `-D`" | Was it created by this run? Then the 11.5 gate, then delete |
 | "`--delete-branch` saves a step" | It skips both gates and does not ask whose branch it is |
 | "Deploy finished, skip verification" | curl the URL, check the marker |

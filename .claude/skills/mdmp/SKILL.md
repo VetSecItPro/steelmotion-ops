@@ -1,7 +1,7 @@
 ---
 name: mdmp
-description: "Military Decision-Making Process adapted for software: frame the problem, generate genuinely distinct courses of action, war-game each against seven specialist lenses, score on a weighted matrix, and produce an executable plan with the rejected options and their reasons recorded."
-when_to_use: 'Trigger phrases: "big feature", "new architecture", "overhaul", "re-architect", "should we build or buy", "plan this properly", "multi-lens analysis", "which approach". Use when a decision is expensive to reverse and several approaches are plausible.'
+description: "Military Decision-Making Process adapted for software: frame the problem, generate genuinely distinct courses of action, war-game each against twelve specialist lenses, score on a weighted matrix, and produce an executable plan with the rejected options and their reasons recorded. Review mode runs the lenses over a PRD or plan that is already decided, to find its gaps."
+when_to_use: 'Trigger phrases: "review this PRD", "find the gaps in this plan", "big feature", "new architecture", "overhaul", "re-architect", "should we build or buy", "plan this properly", "multi-lens analysis", "which approach". Use when a decision is expensive to reverse and several approaches are plausible, and in review mode before any PRD or plan is called ready.'
 ---
 
 # /mdmp - multi-lens decision process
@@ -10,7 +10,7 @@ when_to_use: 'Trigger phrases: "big feature", "new architecture", "overhaul", "r
 
 | File | Read at | Holds |
 |---|---|---|
-| `lenses.md` | Step 3 | the seven specialist lenses and what each must produce |
+| `lenses.md` | Step 4, and review mode | the twelve specialist lenses and what each must produce |
 | `steps.md` | throughout | the seven-step procedure in detail |
 | `reference.md` | Step 7 | decision record format, matrix, SITREP |
 
@@ -29,7 +29,9 @@ when_to_use: 'Trigger phrases: "big feature", "new architecture", "overhaul", "r
 **Use** when reversal is expensive: architecture, data model, build-vs-buy, a migration, a security
 posture change, anything that sets a constraint others will inherit.
 
-**Do not use** for work with one obvious approach, a reversible change, or a decision already made.
+**Use review mode** (below) when the decision is made and the plan needs its gaps found.
+
+**Do not use** for work with one obvious approach, a reversible change, or a decision already made and already reviewed.
 MDMP on a small decision is theatre and burns the operator's patience for the times it matters.
 Say so and recommend `/brainstorm` (exploration) or `/subagent-dev` (already decided, needs execution).
 
@@ -52,7 +54,7 @@ COA and must be considered whenever the status quo is survivable.
 | 1 | Receipt of mission | what is actually being asked, and what is out of scope |
 | 2 | Mission analysis | constraints, assumptions, unknowns, the real decision criteria |
 | 3 | COA development | ≥3 genuinely distinct approaches, each stated at equal depth |
-| 4 | COA analysis (war-game) | each COA through all seven lenses; failure modes surfaced |
+| 4 | COA analysis (war-game) | each COA through all twelve lenses; failure modes surfaced |
 | 5 | COA comparison | weighted matrix, scored with reasons, not vibes |
 | 6 | COA approval | a recommendation with its confidence and what would change it |
 | 7 | Orders production | an executable plan, plus the decision record |
@@ -60,12 +62,29 @@ COA and must be considered whenever the status quo is survivable.
 Steps 4-7 are what a long run loses to compaction if not held here. **Step 4 is where the value is** -
 a COA that has not been war-gamed is a guess with a heading.
 
-## The seven lenses (detail in `lenses.md`)
+## The twelve lenses (detail in `lenses.md`)
 
-Engineering · Product · Security · QA/Testing · Design/UX · DevOps · Risk.
+Engineering · Product · Security · QA/Testing · Design/UX · DevOps · Risk · Runtime · Data · AI behavior ·
+People on the receiving end · Build order and reuse.
 
-Every COA goes through **all seven**. A lens that finds nothing must say so explicitly - silence is
+Every COA goes through **all twelve**. A lens that does not apply to the mission is closed once, in one line with
+its reason, for all COAs. A lens that finds nothing must say so explicitly - silence is
 indistinguishable from a lens that was skipped, and Step 8's satisfaction check will catch it.
+
+## Review mode: the decision is already made
+
+Run it on every PRD or plan before it is called ready (`~/.claude/CLAUDE.md` 4.4). Skip Steps 3, 5 and 6: no alternative
+COAs, no matrix.
+
+1. Restate the mission, the constraints and the assumptions from the document itself.
+2. Run all twelve lenses against the plan. Each finding names the section it hits and the fix.
+3. Get one blind review from another model (`codex exec`, or `agy`): give it the plan, not your findings. If none is
+   available, say so; never count your own second pass as the blind one. Never send client-confidential or private
+   material to another provider.
+4. Fix the document's own text. Fixed gaps go to a history section at the bottom, not beside the live text.
+5. Report what was tested and what was only read, then what still blocks "ready".
+
+If a finding breaks the decision itself, stop and say so; the full process is then the right tool.
 
 ## Scoring
 
@@ -97,7 +116,8 @@ the tie, and recommend the reversible one.
 ## Definition of done
 
 - ≥3 genuinely distinct COAs, at equal depth, including an uncomfortable one
-- All seven lenses applied to each, with explicit silence where a lens found nothing
+- All twelve lenses applied to each, or closed with a reason, with explicit silence where a lens found nothing
+- What was tested and what was only read, stated separately
 - Weights fixed before scoring; every score justified in a sentence
 - Recommendation with confidence and its change-trigger
 - Decision record written, including rejected options and assumptions

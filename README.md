@@ -6,7 +6,7 @@ The Claude Code skills and shared standards used day to day at [Steel Motion LLC
 [![Claude Code](https://img.shields.io/badge/Works%20with-Claude%20Code-8A2BE2)](https://claude.ai/code)
 [![CI](https://github.com/VetSecItPro/steelmotion-ops/actions/workflows/ci.yml/badge.svg)](https://github.com/VetSecItPro/steelmotion-ops/actions/workflows/ci.yml)
 
-> **Synced 2026-11-17** from the live setup by `scripts/sync_from_live.py`, so this copy now follows the skills in daily use instead of drifting from them. New since October: `/architecture-survey`, `/brainstorm` as a skill folder (it was a command), the `DOMAIN_LANGUAGE` and `BACKLOG_STANDARD` standards, and the helper scripts the skills call (`ci-local.sh`, the skill-router generator and check, a backlog template).
+> **Synced 2026-12-27** from the live setup by `scripts/sync_from_live.py`. New since November: `/mdmp` runs twelve lenses and has a review mode for plans that are already decided, `/gh-ship` gets a second-model review before each pull request (`cross-review.sh`), the browser skills run on playwright-cli (`BROWSER_AUTOMATION`), and the cleanup rules cover temp files.
 
 ## Install
 
@@ -37,7 +37,7 @@ Some skills assume a few conventions: skill reports in a gitignored `.reports/<s
 | `/incident` | Structured production incident response: classify severity, mitigate user impact FIRST, find root cause with evidence, fix and verify, then write the postmortem and the regression test |
 | `/investigate` | Systematic root-cause debugging: gather evidence before forming a theory, test hypotheses against reality rather than guessing, find the actual cause not a plausible one, apply the minimal correct fix, and add a... |
 | `/launch` | Launch-readiness gate: orchestrates the audit skills (sec-ship, test-ship, perf, a11y, deps, monitor) in audit-only mode, adds the five checks none of them cover (content, SEO, user-flow, payment, legal), scores... |
-| `/mdmp` | Military Decision-Making Process adapted for software: frame the problem, generate genuinely distinct courses of action, war-game each against seven specialist lenses, score on a weighted matrix, and produce an... |
+| `/mdmp` | Military Decision-Making Process adapted for software: frame the problem, generate genuinely distinct courses of action, war-game each against twelve specialist lenses, score on a weighted matrix, and produce an... |
 | `/migrate` | Major framework and library version migrations: Next 14->15, React 18->19, Tailwind 3->4, CRA->Vite, Express->Fastify and the like |
 | `/monitor` | Post-deploy health verification: discover what a project actually deploys to, check it at the real URL and in the runtime itself, score six weighted categories, and report a graded verdict with findings |
 | `/perf` | Performance audit and optimization: measure a real baseline, find what actually costs time, fix at root cause, then re-measure and prove the delta |
@@ -53,7 +53,7 @@ Some skills assume a few conventions: skill reports in a gitignored `.reports/<s
 | Command | What it does |
 |---|---|
 | `/backup-verify` | Restic / Cloud-Backup Restore-Test |
-| `/browse` | Unified Browser Control: navigate, inspect, screenshot, test, audit - combines Playwright MCP + higher-level operations |
+| `/browse` | Unified Browser Control: navigate, inspect, screenshot, test, audit - runs on playwright-cli (standards/BROWSER_AUTOMATION.md) + higher-level operations |
 | `/critique-adversarial` | Hostile cut-editor for articles |
 | `/cron-audit` | Cron + Scheduled-Job Health Audit |
 | `/dev` | Start a clean development server (fast, resilient, self-healing) |
@@ -61,7 +61,7 @@ Some skills assume a few conventions: skill reports in a gitignored `.reports/<s
 | `/subagent-dev` | Automated plan execution with two-stage review per task: dispatch implementer, then spec compliance reviewer, then code quality reviewer |
 | `/write-skill` | TDD for skill creation: pressure-test a scenario WITHOUT the skill (RED), write the skill (GREEN), close loopholes via rationalization tables (REFACTOR) |
 
-**Shared standards** (`.claude/standards/`), which the skills point at instead of repeating them: [AGENT_ORCHESTRATION](.claude/standards/AGENT_ORCHESTRATION.md), [AI_JUDGMENT_PARADIGM](.claude/standards/AI_JUDGMENT_PARADIGM.md), [AUTH_GATE_PROTOCOL](.claude/standards/AUTH_GATE_PROTOCOL.md), [BACKLOG_STANDARD](.claude/standards/BACKLOG_STANDARD.md), [CHANGELOGS_SHIP_WITH_RELEASES](.claude/standards/CHANGELOGS_SHIP_WITH_RELEASES.md), [CI_VERCEL_COST_OPTIMIZATION](.claude/standards/CI_VERCEL_COST_OPTIMIZATION.md), [CLEANUP_PROTOCOL](.claude/standards/CLEANUP_PROTOCOL.md), [CONTEXT_MANAGEMENT](.claude/standards/CONTEXT_MANAGEMENT.md), [DOMAIN_LANGUAGE](.claude/standards/DOMAIN_LANGUAGE.md), [MULTI_REPO_AWARENESS](.claude/standards/MULTI_REPO_AWARENESS.md), [SELF_IMPROVEMENT_PROTOCOL](.claude/standards/SELF_IMPROVEMENT_PROTOCOL.md), [SITREP_FORMAT](.claude/standards/SITREP_FORMAT.md), [SKILL_AUTOSUGGEST_PROTOCOL](.claude/standards/SKILL_AUTOSUGGEST_PROTOCOL.md), [SKILL_PATTERN](.claude/standards/SKILL_PATTERN.md), [SKILL_ROUTER](.claude/standards/SKILL_ROUTER.md), [STATUS_UPDATES](.claude/standards/STATUS_UPDATES.md), [STEEL_DISCIPLINE](.claude/standards/STEEL_DISCIPLINE.md), [TESTS_SHIP_WITH_CODE](.claude/standards/TESTS_SHIP_WITH_CODE.md), [VERIFY_BEFORE_DESTROY](.claude/standards/VERIFY_BEFORE_DESTROY.md).
+**Shared standards** (`.claude/standards/`), which the skills point at instead of repeating them: [AGENT_ORCHESTRATION](.claude/standards/AGENT_ORCHESTRATION.md), [AI_JUDGMENT_PARADIGM](.claude/standards/AI_JUDGMENT_PARADIGM.md), [AUTH_GATE_PROTOCOL](.claude/standards/AUTH_GATE_PROTOCOL.md), [BACKLOG_STANDARD](.claude/standards/BACKLOG_STANDARD.md), [BROWSER_AUTOMATION](.claude/standards/BROWSER_AUTOMATION.md), [CHANGELOGS_SHIP_WITH_RELEASES](.claude/standards/CHANGELOGS_SHIP_WITH_RELEASES.md), [CI_VERCEL_COST_OPTIMIZATION](.claude/standards/CI_VERCEL_COST_OPTIMIZATION.md), [CLEANUP_PROTOCOL](.claude/standards/CLEANUP_PROTOCOL.md), [CONTEXT_MANAGEMENT](.claude/standards/CONTEXT_MANAGEMENT.md), [DOMAIN_LANGUAGE](.claude/standards/DOMAIN_LANGUAGE.md), [MULTI_REPO_AWARENESS](.claude/standards/MULTI_REPO_AWARENESS.md), [SELF_IMPROVEMENT_PROTOCOL](.claude/standards/SELF_IMPROVEMENT_PROTOCOL.md), [SITREP_FORMAT](.claude/standards/SITREP_FORMAT.md), [SKILL_AUTOSUGGEST_PROTOCOL](.claude/standards/SKILL_AUTOSUGGEST_PROTOCOL.md), [SKILL_PATTERN](.claude/standards/SKILL_PATTERN.md), [SKILL_ROUTER](.claude/standards/SKILL_ROUTER.md), [STATUS_UPDATES](.claude/standards/STATUS_UPDATES.md), [STEEL_DISCIPLINE](.claude/standards/STEEL_DISCIPLINE.md), [TESTS_SHIP_WITH_CODE](.claude/standards/TESTS_SHIP_WITH_CODE.md), [VERIFY_BEFORE_DESTROY](.claude/standards/VERIFY_BEFORE_DESTROY.md).
 <!-- catalog:end -->
 
 ## How a skill runs

@@ -33,7 +33,7 @@ reject.
 
 ## Step 4 - COA analysis (war-game)
 
-Each COA through all seven lenses (`lenses.md`). Then war-game it: walk the COA forward through a
+Each COA through all twelve lenses (`lenses.md`). Then war-game it: walk the COA forward through a
 realistic sequence of events and ask what breaks. Specifically:
 
 - What happens under 10x the expected load?

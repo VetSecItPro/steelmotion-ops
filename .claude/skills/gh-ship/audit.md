@@ -18,6 +18,17 @@ scan the categories below, and surface anything else that looks wrong even if no
   misses its paths, and the PR becomes unmergeable forever. Required and path-filtered are mutually
   exclusive; verify against `branches/<default>/protection` rather than assuming.
 - OIDC instead of long-lived `secrets.*` where the provider supports it
+- **One always-run gate job is the only required check.** A workflow skipped by a path or branch
+  filter leaves its required checks Pending forever; a job skipped by a job-level `if:` reports Success. So
+  end CI with a `ci-gate` job (`needs: [every job]`, `if: always()`, fails when any need failed or was
+  cancelled) and require only `ci-gate`. Path filters then stay safe. Source: GitHub docs, "Troubleshooting
+  required status checks".
+- **PR runs cancel their own stale run:** `concurrency: {group: "${{ github.workflow }}-${{ github.head_ref
+  || github.run_id }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}"}` on check-only
+  workflows, so a fix push stops the run it replaces instead of billing both. Never on lock-holding deploys.
+- **No agent or secret-bearing step on `pull_request_target`,** and PR titles, bodies and comments are
+  treated as hostile input to any AI step (the June 2026 "Comment and Control" injections hit Claude Code,
+  Gemini CLI and Copilot actions this way).
 
 ### B. Branch protection (`gh api repos/:owner/:repo/branches/<default>/protection`)
 

@@ -14,7 +14,7 @@ between the generated markers is replaced.
 
 Run after adding, renaming or deleting any skill:  python3 ~/.claude/generate-skill-router.py
 """
-import os, re, sys, datetime
+import os, re, subprocess, sys, datetime
 
 # The folder this script lives in, so a run from a worktree regenerates that worktree's router and
 # never the live ~/.claude one.
@@ -42,17 +42,32 @@ def parse_frontmatter(text):
     return {k: v.strip().strip('"').strip("'") for k, v in out.items()}
 
 
-def collect():
-    rows = []
+def untracked():
+    """Skill files on disk that git does not track: machine-only. Empty outside a git repo, so nothing is hidden where git cannot say."""
+    r = subprocess.run(['git', '-C', BASE, 'ls-files', '-z', '--', 'skills', 'commands'], capture_output=True, text=True)
+    if r.returncode != 0:
+        return []
+    tracked = set(r.stdout.split('\0'))
+    disk = [f'skills/{e}/SKILL.md' for e in sorted(os.listdir(os.path.join(BASE, 'skills')))]
+    disk += [f'commands/{e}' for e in sorted(os.listdir(os.path.join(BASE, 'commands'))) if e.endswith('.md')]
+    return [p for p in disk if p not in tracked and os.path.isfile(os.path.join(BASE, p))]
+
+
+def names(paths):
+    return ', '.join(p.split('/')[1].removesuffix('.md') for p in paths)
+
+
+def collect(every=False):
+    rows, skip = [], set() if every else set(untracked())
     sd = os.path.join(BASE, 'skills')
     for e in sorted(os.listdir(sd)):
         p = os.path.join(sd, e, 'SKILL.md')
-        if os.path.isfile(p):
+        if os.path.isfile(p) and f'skills/{e}/SKILL.md' not in skip:
             fm = parse_frontmatter(open(p).read())
             rows.append((fm.get('name', e), 'skills/', fm.get('description', ''), fm.get('when_to_use', '')))
     cd = os.path.join(BASE, 'commands')
     for e in sorted(os.listdir(cd)):
-        if not e.endswith('.md'):
+        if not e.endswith('.md') or f'commands/{e}' in skip:
             continue
         fm = parse_frontmatter(open(os.path.join(cd, e)).read())
         rows.append((fm.get('name', e[:-3]), 'commands/', fm.get('description', ''), fm.get('when_to_use', '')))
@@ -107,6 +122,8 @@ def main():
     print(f'SKILL_ROUTER.md inventory regenerated: {len(rows)} skills '
           f'({sum(1 for r in rows if r[1] == "skills/")} skills/, '
           f'{sum(1 for r in rows if r[1] == "commands/")} commands/)')
+    if untracked():
+        print(f'  machine-only, not listed: {names(untracked())} (git does not track them; `git add` a new skill first)')
     if missing:
         print('  incomplete frontmatter: ' + ', '.join(missing))
 
@@ -124,7 +141,7 @@ def check():
     discarded exactly the cases it was written to catch. An accurate description and an
     empty path look identical from the outside.
     """
-    have = {n for n, _, _, _ in collect()}
+    have = {n for n, _, _, _ in collect(every=True)}
     text = open(ROUTER).read()
     hand = text[:text.index(BEGIN)] + (text[text.index(END) + len(END):] if END in text else '')
     named = set(re.findall(r'`/([a-z][a-z0-9-]{2,})`', hand))

@@ -33,9 +33,9 @@ logic (accessibility -> `/a11y`'s checks, performance -> `/perf`'s measurement, 
 `/sec-ship`'s) rather than inventing a second version. Its unique value is **exercising the running
 app end to end** - the interactions and journeys that only a driven browser reveals.
 
-Browser driving uses the Playwright MCP tools (`browser_navigate`, `browser_click`, `browser_type`,
-`browser_snapshot`, `browser_evaluate`, `browser_fill_form`, `browser_resize`, `browser_wait_for`,
-`browser_console_messages`, `browser_network_requests`).
+Browser driving uses **playwright-cli**, one named session per run (`playwright-cli -s=qatest-<slug> ...`):
+`open`/`goto`, `find` for refs, `click`, `fill`, `select`, `eval`, `resize`, `console warning`, `requests`,
+`screenshot`, `close`. Rules and the full command map: `~/.claude/standards/BROWSER_AUTOMATION.md`.
 
 ## Critical rules
 

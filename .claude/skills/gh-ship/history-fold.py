@@ -3,6 +3,7 @@
 
     python3 ~/.claude/skills/gh-ship/history-fold.py [repo]          # fold, before the commit
     python3 ~/.claude/skills/gh-ship/history-fold.py --done [repo]   # after the commit succeeds
+    python3 ~/.claude/skills/gh-ship/history-fold.py --check [repo]  # Stage 13, after writing the row
 
 History lives at `.reports/gh-ship/history.json` (gitignored, 2026-11-05). A repo that chose to
 TRACK its history keeps the legacy `.gh-ship-history.json` at its root, and this script uses that file
@@ -16,12 +17,22 @@ Fold: appends pending rows in order, skips any already present, keeps the file's
 writes atomically, and leaves the pending file in place. --done: removes the pending file only
 when every pending row is in the history file as committed at HEAD.
 
-Exit codes: 0 ok, 2 refused (damaged JSON: nothing changed), 3 --done refused (not committed yet).
+--check: validates the newest history row and every pending row against the schema in recovery.md:
+the required keys and one `outcome` word from OUTCOMES. On 2026-12-07, 139 of 583 rows across 17 repos had
+no outcome and the rest used about 25 spellings, so the history could not be counted; old rows are left as
+they are (a dated record), new ones must pass.
+
+Exit codes: 0 ok, 2 refused (damaged JSON: nothing changed), 3 --done refused (not committed yet),
+4 --check found an invalid row.
 """
 import json, os, subprocess, sys, tempfile
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 done = "--done" in sys.argv[1:]
+check = "--check" in sys.argv[1:]
+OUTCOMES = ("success", "pushed-only", "blocked-on-human", "blocked-on-operator", "review-unresolved",
+            "ci-unfixable", "nothing-to-ship", "aborted", "rolled-back", "failed")
+REQUIRED = ("run_id", "branch", "outcome")
 repo = os.path.abspath(args[0] if args else ".")
 
 
@@ -57,6 +68,35 @@ def runs_of(doc):
 def key(row):
     return json.dumps(row, sort_keys=True, ensure_ascii=False)
 
+
+def problems(row):
+    if not isinstance(row, dict):
+        return ["not an object"]
+    out = [f"missing {k}" for k in REQUIRED if not row.get(k)]
+    if row.get("outcome") and row["outcome"] not in OUTCOMES:
+        out.append(f"outcome {str(row['outcome'])[:40]!r} is not one of {', '.join(OUTCOMES)}")
+    return out
+
+
+if check:
+    # A tracked repo writes this run's row to pending, so pending rows are what is new; the newest history
+    # row is then a past, dated record and is never judged. With nothing pending (the gitignored file,
+    # appended in place), the newest history row is this run's.
+    rows = []
+    if os.path.exists(pend_path):
+        pdoc = load(pend_path, "the pending file")
+        rows += [(f"pending row {i + 1}", r) for i, r in enumerate(pdoc if isinstance(pdoc, list) else pdoc.get("runs", []))]
+    elif os.path.exists(hist_path):
+        hruns = runs_of(load(hist_path, rel))
+        rows += [("newest history row", hruns[-1])] if hruns else []
+    bad = [(where, p) for where, r in rows for p in problems(r)]
+    for where, p in bad:
+        print(f"gh-ship history check: {where}: {p}")
+    if not rows:
+        print("gh-ship history check: REFUSING, no row to check (write the Stage 13 row first)")
+        sys.exit(4)
+    print(f"gh-ship history check: {len(rows)} row(s) checked, {len(bad)} problem(s)")
+    sys.exit(4 if bad else 0)
 
 if not os.path.exists(pend_path):
     print("gh-ship history fold: waiting rows: 0")

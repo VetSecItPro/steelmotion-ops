@@ -103,9 +103,10 @@ design system from a palette** - unverified tokens are a proposal.
 ## Visual verification uses the browser
 
 Contrast and state checks are done against **rendered pixels**, not the token values, via the
-Playwright MCP tools when available: `browser_navigate`, `browser_snapshot`,
-`browser_take_screenshot`, `browser_resize` (for the 320px and 200%-zoom checks), `browser_click` and
-`browser_evaluate` (to drive hover/focus/active/disabled states), `browser_wait_for`. A token that
+playwright-cli (`~/.claude/standards/BROWSER_AUTOMATION.md`): `open`/`goto`, `find`, `screenshot`,
+`resize` (for the 320px and 200%-zoom checks), `hover`, `click` and `eval` (to drive
+hover/focus/active/disabled states), plus `set-color-scheme dark`, `set-contrast more` and
+`set-forced-colors active` for the theme and contrast-mode checks. A token that
 looks right in CSS can still fail once a background image, a gradient or a stacking context is behind
 it - only the rendered result is authoritative.
 

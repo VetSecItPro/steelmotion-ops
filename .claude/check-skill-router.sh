@@ -41,8 +41,12 @@ command mv -f "$router.guardtmp" "$router"   # leave the committed file exactly 
 # in every session for days. The ROUTER was right the whole time. Worse, the obvious
 # response to the red line is to run the generator, which would have written the
 # cache directory in AS a skill.
-on_disk=$( { ls commands/*.md 2>/dev/null | sed 's|.*/||;s|\.md$||'; \
-             for d in skills/*/; do [ -f "$d/SKILL.md" ] && basename "$d"; done; \
+# A skill folder git does not track is machine-only and stays out of the router.
+is_ours() { ! git rev-parse --git-dir >/dev/null 2>&1 || git ls-files --error-unmatch "$1" >/dev/null 2>&1; }
+local_only=$(for f in skills/*/SKILL.md commands/*.md; do [ -f "$f" ] && ! is_ours "$f" && echo "$f"; done \
+             | sed 's|^skills/||;s|^commands/||;s|/SKILL.md$||;s|\.md$||' | paste -sd, - | sed 's/,/, /g')
+on_disk=$( { for f in commands/*.md; do [ -f "$f" ] && is_ours "$f" && basename "$f" .md; done; \
+             for d in skills/*/; do [ -f "$d/SKILL.md" ] && is_ours "$d/SKILL.md" && basename "$d"; done; \
            } | sort -u | wc -l | tr -d ' ')
 listed=$(grep -oE '^\| `/[a-z0-9:-]+`' "$router" | tr -d '|` ' | sed 's#^/##' | sort -u | wc -l | tr -d ' ')
 
@@ -66,4 +70,5 @@ if [ "$on_disk" != "$listed" ]; then
 else
   echo "OK    $listed skills on disk, all named in the router"
 fi
+[ -n "$local_only" ] && echo "NOTE  machine-only, not in the router: $local_only (git does not track them; \`git add\` a new skill)"
 exit $rc
