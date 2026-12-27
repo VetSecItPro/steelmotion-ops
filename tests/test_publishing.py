@@ -62,6 +62,7 @@ class LeakCheckTests(unittest.TestCase):
             scan = lambda: leak_check.scan(Path(tmp), leak_check.compile_patterns([]))
             hit = [".reports/run.md:1: internal ticket number"]
             git(tmp, "init", "-q")
+            git(tmp, "config", "core.excludesfile", "/dev/null")  # a personal global gitignore must not decide this test
             self.assertEqual(scan(), hit, "not ignored: it could be committed")
             (Path(tmp) / ".gitignore").write_text(".reports/\n")
             self.assertEqual(scan(), [], "ignored and untracked")
