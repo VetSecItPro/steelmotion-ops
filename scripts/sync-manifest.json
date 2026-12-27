@@ -40,6 +40,7 @@
     "AI_JUDGMENT_PARADIGM",
     "AUTH_GATE_PROTOCOL",
     "BACKLOG_STANDARD",
+    "BROWSER_AUTOMATION",
     "CHANGELOGS_SHIP_WITH_RELEASES",
     "CI_VERCEL_COST_OPTIMIZATION",
     "CLEANUP_PROTOCOL",
@@ -66,6 +67,8 @@
     "check-skill-router.sh",
     "templates/backlog.md",
     "agents/readonly-verifier.md",
-    "agents/scoped-implementer.md"
+    "agents/scoped-implementer.md",
+    "cross-review.sh",
+    "cross-review-test.sh"
   ]
 }

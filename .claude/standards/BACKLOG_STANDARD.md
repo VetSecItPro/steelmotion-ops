@@ -1,7 +1,7 @@
 # Backlog Standard
 
-One format and one meaning for every project. The Task List page reads
-these files, so a row that breaks this standard shows as a warning there.
+One format and one meaning for every project. Desk reads
+these files through `check-backlog.py`, so a row that breaks this standard shows as a warning there.
 
 ## Status words
 
@@ -38,7 +38,7 @@ same rule: the status is the last cell, or else the last cell after the title th
 
 The status stamp is when the status last changed, not when the task began. The opening date goes in a column
 headed `Opened`, or, in a table without one, as `Opened 2026-10-24 16:20 CT` in the note (capital O).
-The Task List ages an ask by it. Take a lost opening date from the earliest match across all history
+`check-backlog.py --json` returns it as `opened`, so a reader can age an ask by it. Take a lost opening date from the earliest match across all history
 (`git log --all --reflog -S '| 12 |'`); main alone gives the squash-merge date, which is later.
 
 Steps too long for a row go in `## Task notes` at the end of the file, under a `### #12` heading.
@@ -47,7 +47,7 @@ Steps too long for a row go in `## Task notes` at the end of the file, under a `
 
 1. **A question for the operator is a row.** If a session stops because it needs an answer, approval
    or action from the operator, it records a `WAITING ON OPERATOR` row before ending its turn. A
-   question that exists only in chat is invisible to the Task List.
+   question that exists only in chat is invisible to Desk.
 2. **Blocked on the operator is never `BLOCKED`.** That is `WAITING ON OPERATOR`.
 3. **A project may keep several backlogs.** List each extra file, one per line, in `.backlog-paths` at
    the repo root.
@@ -55,8 +55,16 @@ Steps too long for a row go in `## Task notes` at the end of the file, under a `
    `<!-- backlog:history -->` line above it, and `<!-- backlog:live -->` where live rows resume. Nothing
    between the two lines is read, so no row has to be rewritten.
 5. **New repos start from `~/.claude/templates/backlog.md`.** `/repo-bootstrap` copies it.
+6. **A waiting note is an ask, kept true.** After the status word and
+   stamp, write what the operator must do in one sentence, then `Recommendation: ...` when the session
+   has one: Desk shows both on Needs you, read from the note by the hub's collector. Progress belongs in
+   the changelog or a later row, not here. A waiting row older than 14 days is named at session start by
+   `backlog-panel-seed.py`: re-check it against the repo first, close it as `DONE` with its evidence if
+   it was settled, else rewrite the ask and add `re-checked YYYY-MM-DD`.
+   Example: `WAITING ON OPERATOR 2026-12-03 09:30 CT: say whether the 15 min type stays bookable.
+   Recommendation: hide it; nobody booked it.`
 
 ## Tooling
 
 `python3 ~/.claude/check-backlog.py FILE...` checks a backlog. Exit 0 is clean and 1 lists findings.
-With `--json` it returns the parsed rows that the Task List page uses, so there is one reader.
+With `--json` it returns the parsed rows that Desk uses (the hub repo `collect-repo-status.py`, `context-server.py`), so there is one reader.

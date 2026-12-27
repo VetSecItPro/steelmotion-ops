@@ -182,7 +182,7 @@ write, with the old rows untouched.
 |---|---|
 | `run_id` | `TZ=America/Chicago date +%Y-%m-%dT%H:%M:%S%z`, Central, with offset |
 | `ci_attempts` | number of CI runs on this PR, first one included; 0 for a repo with no CI |
-| `outcome` | `success` \| `blocked-on-human` \| `review-unresolved` \| `ci-unfixable` \| `aborted` \| `rolled-back` \| `pushed-only` (`--push-only` mode) |
+| `outcome` | `success` \| `pushed-only` (`--push-only` mode) \| `blocked-on-human` (a reviewer must act) \| `blocked-on-operator` (a permission refusal or a held merge awaiting his go) \| `review-unresolved` \| `ci-unfixable` \| `nothing-to-ship` \| `aborted` \| `rolled-back` \| `failed`. Enforced by `history-fold.py --check`; merge and deploy detail goes in `deploy_verified` and `notes` |
 | `deploy_verified` | `yes` \| `no` \| `n/a` |
 | `audit` | `ran` \| `skipped`; the last audit date is the `run_id` of the newest row with `ran` |
 | `mirror` | `synced` \| `failed` \| `none-declared` |

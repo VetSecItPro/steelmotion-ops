@@ -33,7 +33,7 @@ This document is the **intent-to-skill mapping table**. Reference it on every us
 
 ## Intent to Skill Map
 
-**32 skills, generated from the filesystem 2026-11-17 14:49.** 24 in `~/.claude/skills/`, 8 in `~/.claude/commands/`. The two directories are disjoint; both are live. Regenerate with `python3 ~/.claude/generate-skill-router.py` after any skill is added, renamed or removed.
+**32 skills, generated from the filesystem 2026-12-27 11:57.** 24 in `~/.claude/skills/`, 8 in `~/.claude/commands/`. The two directories are disjoint; both are live. Regenerate with `python3 ~/.claude/generate-skill-router.py` after any skill is added, renamed or removed.
 
 | Skill | Where | What it does | Route to it when the user says |
 |---|---|---|---|
@@ -51,7 +51,7 @@ This document is the **intent-to-skill mapping table**. Reference it on every us
 | `/incident` | skills/ | Structured production incident response: classify severity, mitigate user impact FIRST, find root cause with evidence, fix and verify, then write the ... | `production is down`, `users are reporting`, `urgent prod issue`, `site is down`, `outage`, `incident`, `emergency` |
 | `/investigate` | skills/ | Systematic root-cause debugging: gather evidence before forming a theory, test hypotheses against reality rather than guessing, find the actual cause ... | `not working`, `broken`, `cannot figure out`, `why is this happening`, `deep dive`, `debug this`, `keeps failing` |
 | `/launch` | skills/ | Launch-readiness gate: orchestrates the audit skills (sec-ship, test-ship, perf, a11y, deps, monitor) in audit-only mode, adds the five checks none of... | `ready to launch?`, `pre-launch check`, `launch readiness`, `are we ready to ship this`, `go/no-go`, `before we go live` |
-| `/mdmp` | skills/ | Military Decision-Making Process adapted for software: frame the problem, generate genuinely distinct courses of action, war-game each against seven s... | `big feature`, `new architecture`, `overhaul`, `re-architect`, `should we build or buy`, `plan this properly`, `multi-lens analysis` |
+| `/mdmp` | skills/ | Military Decision-Making Process adapted for software: frame the problem, generate genuinely distinct courses of action, war-game each against twelve ... | `review this PRD`, `find the gaps in this plan`, `big feature`, `new architecture`, `overhaul`, `re-architect`, `should we build or buy` |
 | `/migrate` | skills/ | Major framework and library version migrations: Next 14->15, React 18->19, Tailwind 3->4, CRA->Vite, Express->Fastify and the like. | `migrate [framework]`, `major version upgrade`, `upgrade to [X]`, `Next 15`, `React 19`, `Tailwind 4`, `move from X to Y` |
 | `/monitor` | skills/ | Post-deploy health verification: discover what a project actually deploys to, check it at the real URL and in the runtime itself, score six weighted c... | `post-deploy check`, `is prod healthy?`, `health check`, `did the deploy work`, `check production`, `monitor` |
 | `/perf` | skills/ | Performance audit and optimization: measure a real baseline, find what actually costs time, fix at root cause, then re-measure and prove the delta. | `slow`, `performance`, `Lighthouse`, `bundle size`, `Core Web Vitals`, `LCP`, `INP` |
@@ -62,7 +62,7 @@ This document is the **intent-to-skill mapping table**. Reference it on every us
 | `/smoketest` | skills/ | Fast pre-ship sanity check: run every cheap mechanical layer (types, build, lint, unit tests, page probes, headers, stray logs, env vars, dep advisori... | `smoke test`, `quick sanity check`, `does it still work`, `quick check before I ship`, `sanity check` |
 | `/test-ship` | skills/ | Test coverage audit, gap-fill and verification: find what business logic is untested, write real tests for it (not smoke tests), run the full suite, a... | `test coverage`, `add tests`, `TDD`, `missing tests`, `write tests`, `is this tested`, `coverage gap` |
 | `/backup-verify` | commands/ | Restic / Cloud-Backup Restore-Test | `test the restore`, `is my backup actually working`, `verify backups`, `restore-test`, `have we ever restored` |
-| `/browse` | commands/ | /browse - Unified Browser Control: navigate, inspect, screenshot, test, audit - combines Playwright MCP + higher-level operations | `open the site`, `click through`, `screenshot this page`, `check it in a browser`, `does the page work`, `inspect the DOM` |
+| `/browse` | commands/ | /browse - Unified Browser Control: navigate, inspect, screenshot, test, audit - runs on playwright-cli (standards/BROWSER_AUTOMATION.md) + higher-leve... | `open the site`, `click through`, `screenshot this page`, `check it in a browser`, `does the page work`, `inspect the DOM` |
 | `/critique-adversarial` | commands/ | /critique-adversarial - Hostile cut-editor for articles. | `cut this down`, `it is too long`, `tighten this article`, `hostile edit`, `what can I remove`, `make it sharper` |
 | `/cron-audit` | commands/ | Cron + Scheduled-Job Health Audit | `are crons working`, `audit my crons`, `check scheduled jobs`, `silent cron failures`, `deploy webhook stuck` |
 | `/dev` | commands/ | Start a clean development server (fast, resilient, self-healing) allowed-tools: Bash(git *), Bash(npm *), Bash(npx *), Bash(pnpm *), Bash(yarn *), Bas... | `start dev server` |

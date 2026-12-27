@@ -23,7 +23,7 @@ the artifact people read in a year.
 ## Lens findings
 | Lens | COA-1 | COA-2 | COA-3 |
 |---|---|---|---|
-| Engineering / Product / Security / QA / Design / DevOps / Risk | <verdict + key concern> | | |
+| Engineering / Product / Security / QA / Design / DevOps / Risk / Runtime / Data / AI behavior / People / Build order | <verdict + key concern> | | |
 
 ## Comparison
 | Criterion | Weight | COA-1 | COA-2 | COA-3 |

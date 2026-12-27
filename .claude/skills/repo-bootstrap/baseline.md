@@ -65,7 +65,7 @@ the report rather than claiming it works.
 ## Backlog standard
 
 Every repo's backlog starts from `~/.claude/templates/backlog.md` and follows
-`~/.claude/standards/BACKLOG_STANDARD.md`. Copy the template to `<name>-backlog.md`.
+`~/.claude/standards/BACKLOG_STANDARD.md`. Copy the template to `<name>-backlog.md`. Desk finds it through the shared reader (`check-backlog.py --paths`).
 
 ## Living project docs (`--docs`)
 
@@ -136,3 +136,4 @@ Apply the full stack to monorepos; the caching layer alone to single-package rep
 Format + lint on staged files (husky + lint-staged for Node, pre-commit for Python, a git hook for
 others). Fast - a hook that runs the full suite gets disabled by the first person in a hurry. Keep it
 to format + lint; the CI gate runs the tests.
+

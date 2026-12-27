@@ -13,6 +13,11 @@ PROJECT_TYPE, CI_ENGINE, DEPLOY_MECHANISM, CI_ATTEMPTS, REVIEW_ATTEMPTS
 
 **0a Tree.** `git status --porcelain` FIRST; populate `FOREIGN_PATHS` per `SKILL.md`. Record
 `ORIGINAL_BRANCH` and `ORIGINAL_COMMIT` for rollback.
+**Unpushed commits on the default branch.** `git fetch origin`, then `git log --oneline
+origin/<default>..<default>`. Anything listed is someone's local commit that never shipped, and a branch cut
+from that default would carry it into this PR under this PR's title. Cut the work branch from `origin/<default>`, never from the
+local default; if this run's own commits are on the local default, move only those. Name the unpushed
+commits in the SITREP and leave them where they are.
 
 **0b Exclusion.** Read `CLAUDE.md` at project, parent and `~`. If it says this directory must not be
 git-managed (for example an n8n workflow store), abort with the reason.
@@ -57,6 +62,10 @@ installed, stop and say so.** The same holds when a repo-local `core.hooksPath`
 prints "gitleaks NOT INSTALLED", say so in the SITREP. **Any credential found is compromised:
 surface it for rotation**, regardless of apparent blast radius, and add a `.env.example` with placeholders when the value belonged in an env file.
 
+**0g Commit identity.** `git config user.email` must be a real address for this repo's account,
+never a CI placeholder: a global `ci@example.invalid` identity (2026-11-19) made Vercel refuse a deploy for an
+unverified author and cost a re-authored commit. Wrong: set it repo-local before the first commit.
+
 ## Stage 0.5 - sibling repos
 
 If the parent directory holds sibling git repos, record each one's uncommitted and unpushed counts
@@ -76,6 +85,10 @@ repo defines it (0d). Any failure stops the push: fix at root cause and re-run t
 A repo with no build or no tests runs what it has and states the gap. Later pushes to an already
 pushed branch run the checks that cover the changed files, but a PR-create run re-checks the whole
 suite if the branch has never had it. `--push-only` runs this too.
+
+**After the suite, diff the tree again.** A test run can append to tracked ledgers or rewrite
+status blocks (a writing repo PRs #278, #282). Compare `git status --porcelain` with the snapshot taken before
+Stage 1: any path the RUN changed, and you did not, is restored with `git restore -- <path>`, never committed.
 
 ## Stage 2 - analyze changes
 
@@ -150,6 +163,12 @@ On the default branch: create `<prefix>/<scope>-<slug>` (`feature/`, `fix/`, `ch
 `refactor/`, `sec/`) and append it to `SESSION_BRANCHES_CREATED`. Already on a feature branch:
 continue, and do NOT add it; it pre-existed this run.
 
+**A branch whose last PR was squash-merged is spent.** Check `gh pr list --head <branch>
+--state merged -L 1`. If it has a merged PR, its old commits are already on the default branch under a
+different sha, and the next PR on it opens CONFLICTING. Make a
+fresh branch from the updated default, `git cherry-pick` only the commits made after that merge, and ship
+from the new branch; the old one goes to the Stage 12 sweep.
+
 ## Stage 6 - push
 
 **Confirm the branch in the same command, then push it by name:**
@@ -170,7 +189,17 @@ regenerate with the package manager. Generated files: take theirs. Source: resol
 sides. Merge, not rebase: a rebase re-hits an append-heavy file (changelog, backlog, lockfile) once
 per commit and needs a force push. Network failure: Stage 7 rule, then retry 3x (2s, 5s, 10s).
 
+**Never pipe the push.** `git push ... | tail` reports the exit code of `tail`; on 2026-11-27 a
+failed push was first recorded as pushed-only that way. Run the push bare, or read
+`${PIPESTATUS[0]}`, then confirm with `git ls-remote origin <branch>` against the local sha.
+
 ## Stage 7 - pull request
+
+**Another watcher may own the PR.** Before pushing to, or opening, a PR for a branch that already
+has one, read its labels: `gh pr view <n> --json labels -q '.labels[].name'`. `claude-pr-steward-watching`
+or `claude-pr-steward-is-working` means Anthropic's cloud PR Steward is handling it: push nothing, report
+it, and let the operator choose. A local `/steward` watch in another session has no label; the session
+board is the only signal, so read it.
 
 `--push-only` ends before this stage: print the branch, the pushed sha and "no PR opened (push-only)"
 in the SITREP, write the Stage 13 row, and stop. The next full `/gh-ship` on the same branch opens
@@ -182,9 +211,51 @@ all of it (one Next.js site repo: about 48 minutes a cycle). Before `gh pr creat
 this exact commit. Fold every remaining change into the branch BEFORE the PR opens: after it opens, a push
 needs a reason (Stage 9).
 
+**7.0 Self-review before the PR opens.** In a repo with no
+review gate (no `.github/workflows/pr-review.yml`), and when the diff holds code rather than only docs or
+records, run `/code-review medium` on the branch diff against the base before `gh pr create`. Verify each
+finding against the code; fix the real ones in this branch, so they ship in the first CI run instead of a
+billed rerun; record a rejected finding with its reason in the PR body. A gated repo skips this: its
+`claude[bot]` review is the review. A docs- or records-only diff skips it and says so in the SITREP.
+
+**7.0b Second-model review before the PR opens.** When the diff holds code (not only
+docs or records), in EVERY repo, gated or not, run `bash ~/.claude/cross-review.sh <base>` on the committed
+branch. It asks Codex (`codex exec review`, read-only sandbox) and Antigravity (`agy`, plan mode, diff only)
+in parallel and saves both reviews under `.reports/cross-review/<stamp>.<random>/` (inside `.git/` when the repo does not ignore `.reports/`). Why: in the Orca and T3 Code
+trial a different model found 8 of 8 and 9 of 9 real defects that the author's passing tests
+missed, and a gated repo's `claude[bot]` is the same model family as the author. Triage every finding:
+verify it against the code, fix the real ones in this branch before the PR opens (the first CI run then
+carries them), and name each rejected one with its reason in the PR body under "Second-model review".
+Exit 1 (neither reviewer answered: quota, sign-in, outage) does not block the ship; say so in the PR body
+and SITREP. Exit 2 means nothing is committed on the branch: fix that first. A docs- or records-only diff
+skips it and says so. Offline tests: `bash ~/.claude/cross-review-test.sh`.
+
+**7.1 Files that steer CI or agents are named, never slipped in.** /ship refuses to commit them at all; here
+the operator often ships them on purpose, so list them instead. If the staged diff touches any of
+`.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.gitignore`, git hook dirs (`.husky/`,
+`.githooks/`, `lefthook*`), `CODEOWNERS`, or deploy config (`vercel.json`, `netlify.toml`), add a
+"Changes to CI or agent instructions" section to the PR body naming each file and why, and repeat it in
+the SITREP. Each must be a file this session wrote (working-tree safety); a foreign one is unstaged.
+
+**Write the PR body file in its own step,** then create the PR in the next. When the create is refused,
+a body written by a heredoc inside the same command never exists, and the retry fails on a missing path
+(one repo's PR).
+
+**A permission refusal is an answer, not an error.** When Claude Code's auto-mode classifier or a
+permission prompt refuses the push, the PR create or the merge, stop: write the history row with `outcome: blocked-on-operator`,
+write a WAITING ON OPERATOR backlog row naming the exact command, and ask in one line. Never route around
+it: the REST fallback below exists for GraphQL rate limits, and using it after a refusal does the exact
+thing that was refused.
+
 Reuse the PR for this branch if one exists (`--state all`: reopen a closed, unmerged one rather than open a duplicate). Otherwise
 `GH_SHIP_ACTIVE=1 gh pr create -R "$OWNER_REPO" --body-file <file>`: WHY in 2-3 bullets, key files,
-and a test plan stating the verification actually performed. No Claude attribution.
+and a test plan stating the verification actually performed. No Claude attribution. End the body with a
+`Refs:` line naming the backlog ids it ships (`Refs:`), so a merged PR can be traced
+back to its rows from GitHub alone.
+
+**After the create, and again before the merge, compare the PR head with local HEAD:**
+`gh pr view <n> --json headRefOid -q .headRefOid` must equal `git rev-parse HEAD`. A commit made after the
+last push is not in the PR.
 
 **A 5xx or timeout on a write is not evidence it failed.** Before ANY retry of a write (push, PR
 create, merge, comment), check whether it landed: `gh pr list --head <branch> --state all --json
@@ -246,6 +317,9 @@ All green: 8.5. Any failure: Stage 9.
 expect 2xx and the content marker. A 5xx or wrong content blocks the merge. Poll-cron and
 self-hosted mechanisms have no preview; Stage 11 covers them.
 
+**When every expected check is green, record `TESTED_SHA`** from `gh pr view <n> --json headRefOid` in that
+same step. Stage 10 merges with `--match-head-commit "$TESTED_SHA"`.
+
 ## Stage 8.5 - review decision
 
 `gh pr checks` reports the `review` JOB, which succeeds whether the verdict was approve or
@@ -273,6 +347,8 @@ gh pr view "$PR_NUMBER" -R "$OWNER_REPO" --json reviewDecision,reviews \
 3. **A human is required.** The PR touches a CODEOWNERS path, edits `pr-review.yml`, or was opened
    by a bot. Report which, name who can approve, exit **BLOCKED-ON-HUMAN**. Do not poll for a review
    no automation will post.
+   `/steward` is switched off (`CLAUDE_CODE_DISABLE_SHIP=1`, operator 2026-12-07), so do not suggest it;
+   the SITREP names the reviewer and says to rerun `/gh-ship` once the review lands.
 
 **Review fix loop** (shares the 3-strike count with Stage 9). Findings carry severity `blocking`,
 `should_fix` or `nit`; only `blocking` causes the request-changes.
@@ -281,6 +357,12 @@ gh pr view "$PR_NUMBER" -R "$OWNER_REPO" --json reviewDecision,reviews \
 3. Wrong: never dismiss the review yourself. Reply on the PR with evidence, push the test or comment
    that makes the point checkable, and let the re-run decide.
 4. `should_fix`: fix in the same push when cheap, else a backlog row. `nit`: your call.
+5. **Close the loop on each thread.** After the fix push, reply in the
+   finding's review thread with the fixing commit sha, then resolve it:
+   `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -f t=<thread id>`
+   (thread ids: `repository.pullRequest.reviewThreads(first:100){nodes{id isResolved comments(first:1){nodes{body}}}}`).
+   A finding answered with evidence instead of a fix gets the reply and stays unresolved for the reviewer.
+   Then re-request review from a human reviewer (`gh pr edit <n> --add-reviewer <login>`); the bot gate re-runs on push.
 
 After 3 attempts: report every finding and response, write history `outcome: review-unresolved`,
 leave the PR open, exit BLOCKED. Never merge, never dismiss.
@@ -321,8 +403,23 @@ failed, write history `outcome: ci-unfixable`, leave the PR open, exit BLOCKED.
 Pre-condition: CI green AND review approved or not required AND preview verified or none.
 
 ```bash
-GH_SHIP_ACTIVE=1 gh pr merge "$PR_NUMBER" -R "$OWNER_REPO" --squash    # NEVER --delete-branch
+# TESTED_SHA was recorded in Stage 8 at the moment the checks went green; never re-read it here.
+GH_SHIP_ACTIVE=1 gh pr merge "$PR_NUMBER" -R "$OWNER_REPO" --squash --match-head-commit "$TESTED_SHA" \
+  --subject "<type>(<scope>): <description> (#$PR_NUMBER)" --body-file <squash body>   # NEVER --delete-branch
 ```
+
+**`--match-head-commit` makes GitHub merge only the commit CI passed on.** If another
+session or agent pushed after the checks went green, the merge is refused instead of shipping untested code;
+go back to Stage 8. **Record `TESTED_SHA` in Stage 8, when the checks go green** (`gh pr view <n> --json
+headRefOid` read in that same step, or the passing run's `head_sha`). Reading `headRefOid` again at merge
+time returns whatever is there now and makes the flag protect nothing.
+
+**The merge needs the operator's word (operator, 2026-12-07).** The `gh pr merge` allow rule was removed. A
+"ship it" from him that started or covers this run is the go; without one, stop here, write
+`outcome: blocked-on-operator` with "merge held for go" in `notes`, and ask in one line. When he says go,
+resume at Stage 10 with the same `TESTED_SHA` (still valid only if the PR head has not moved). The explicit `--subject` keeps
+the squash title a Conventional Commit (release tools read it) and the squash body carries the PR's `Refs:`
+line.
 
 `--delete-branch` deletes before the Stage 11.5 gate and without asking whose branch it is. Both
 branches stay until Stage 12.
@@ -355,6 +452,10 @@ If not, stop before cleanup and surface it.
 
 Shipping several PRs in a row: finish 11 for each before merging the next.
 
+**Give a fresh deploy a grace window.** A static deploy can answer 404 for about a minute after its workflow
+finishes. Retry the URL and marker every 20 s for up to 3 minutes before
+calling it failed; the deployments API needs the full 40-character sha.
+
 ## Stage 11.5 - verified-merge gate
 
 Apply `verify_branch_merged` (`recovery.md`) to each branch Stage 12 may delete, using the order in
@@ -372,7 +473,9 @@ never in this one.
 
 `git checkout <default> && git pull`. For each branch in `SESSION_BRANCHES_CREATED` that cleared
 11.5: `git branch -d`, falling back to `-D` only on the 11.5 result; then
-`GH_SHIP_ACTIVE=1 git push origin --delete <branch>` and `git fetch --prune`.
+`GH_SHIP_ACTIVE=1 git push origin --delete <branch>` and `git fetch --prune`. **First check `git ls-remote
+--heads origin <branch>`:** with `delete_branch_on_merge` on, GitHub has usually deleted it already (8 history
+rows logged that as a failed delete). An absent remote branch is a success; prune and move on.
 
 **Then sweep, for every session's leftovers:** `sweep_merged_local <default>` (`recovery.md`), with
 `WIP_PROTECTED` set from history. It prunes dead worktree entries and deletes only local branches
@@ -413,6 +516,7 @@ GH_SHIP_ACTIVE=1 git push --force --prune <mirror-url> 'refs/heads/*:refs/heads/
 - Never branch-protect a mirror or enable Actions on it; a compliance flag gets a documented
   exception, since the control is met on the source.
 
+
 ## Stage 13 - history
 
 Write one row in the `recovery.md` schema, for EVERY run including blocked, unfixable and rolled
@@ -420,6 +524,9 @@ back. `duration_seconds` is `$(( $(date +%s) - START_EPOCH ))`. Update `patterns
 CI failure (shape, count, whether the fix worked). Unknown detail goes in `notes`, never a new key.
 **Never commit here:** gitignored file, append in place; tracked file, append to
 `.git/gh-ship-history.pending.json` (the next run's Stage 2.5 folds it with `history-fold.py`).
+**Then run `python3 ~/.claude/skills/gh-ship/history-fold.py --check`.** It refuses a row without `run_id`,
+`branch` or `outcome`, or with an outcome word outside the `recovery.md` list (exit 4); fix the row, never
+the list. Put deploy and merge detail in `deploy_verified` and `notes`, not in `outcome`.
 
 ## Stage 14 - SITREP
 
@@ -436,4 +543,4 @@ or "Not merged: blocked on X". Then, briefly:
 - history: row written, pattern count, new patterns this run
 
 End with "Suggested next": `/monitor` after a verified deploy, `/investigate` after a 3-strike
-failure, nothing after a docs-only change.
+failure, `/gh-ship` again once a human review lands, nothing after a docs-only change.

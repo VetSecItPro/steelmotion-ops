@@ -22,8 +22,41 @@ start=$(date +%s)
 # - gitignored local files that CI never has (2026-11-11: a gitignored art folder named in the docs
 #   passed the links test here and failed it on GitHub). Running in place on a clean tree hid the second one.
 # Cost measured before the change: one Next.js site repo 347 s in a worktree against a 311 s median in place.
-wt="$(mktemp -d "${TMPDIR:-/tmp}/ci-local.XXXXXX")"
-trap 'git -C "$root" worktree remove --force "$wt" >/dev/null 2>&1 || true' EXIT  # also on Ctrl-C or a timeout
+# Cleanup: 7.6 GB of these folders had piled up on the iMac. `git worktree remove` stops partway when a child
+# the checks left behind is still writing there, and by then git no longer knows the folder, so a second try cannot work:
+# fall back to deleting the folder itself, a few times, and say so if it still stands. A run that is killed outright never
+# reaches its trap, so each run first clears folders whose run is gone: the name carries the process number, and a folder
+# from before that (no number) goes once it is a day old.
+tmp="${TMPDIR:-/tmp}"; tmp="${tmp%/}"
+drop_worktree() {
+  [ -n "${1:-}" ] && [ -d "$1" ] || return 0
+  local try owner="$root" admin
+  # A dead run's folder may belong to another repo: its .git file names that repo's worktree record.
+  admin="$(sed -n 's/^gitdir: //p' "$1/.git" 2>/dev/null)"
+  case "$admin" in */worktrees/*) [ -d "${admin%/worktrees/*}" ] && owner="${admin%/worktrees/*}" ;; esac
+  git -C "$owner" worktree remove --force "$1" >/dev/null 2>&1
+  for try in 1 2 3 4 5; do
+    [ -e "$1" ] || break
+    [ "$try" -gt 1 ] && sleep 1
+    /bin/rm -rf "$1" 2>/dev/null
+  done
+  git -C "$owner" worktree prune >/dev/null 2>&1
+  [ ! -e "$1" ] || echo "ci-local: could not remove $1; delete it by hand" >&2
+}
+for old in "$tmp"/ci-local.*; do
+  [ -d "$old" ] && [ ! -L "$old" ] && [ -O "$old" ] || continue
+  if [[ "${old##*/}" =~ ^ci-local\.([0-9]+)\.[A-Za-z0-9]{6}$ ]]; then
+    ps -p "${BASH_REMATCH[1]}" >/dev/null 2>&1 && continue
+  elif [[ "${old##*/}" =~ ^ci-local\.[A-Za-z0-9]{6}$ ]]; then
+    [ -n "$(find "$old" -maxdepth 0 -mtime +0 2>/dev/null)" ] || continue
+  else
+    continue
+  fi
+  echo "ci-local: removing a dead run's folder: $old"
+  drop_worktree "$old"
+done
+wt="$(mktemp -d "$tmp/ci-local.$$.XXXXXX")" || { echo "ci-local: no temp folder"; exit 2; }
+trap 'drop_worktree "$wt"' EXIT  # also on Ctrl-C or a timeout
 git worktree add -q --detach "$wt" "$head" || { echo "ci-local: could not create a clean worktree of HEAD"; exit 2; }
 # Dependencies, not inputs: CI installs them, so the worktree gets them too.
 # A real install, not a symlink: Turbopack refuses a node_modules that resolves outside the project root
@@ -44,7 +77,7 @@ echo "ci-local: running on a clean worktree of ${head:0:12} at $wt"
 mkdir -p "$root/.reports/ci"
 (cd "$wt" && bash -e .ci-local) 2>&1 | tee "$root/.reports/ci/last-run.log"
 rc=${PIPESTATUS[0]}
-git worktree remove --force "$wt" >/dev/null 2>&1 || true
+drop_worktree "$wt"
 secs=$(( $(date +%s) - start ))
 mkdir -p .reports/ci/local-ok
 ts="$(TZ=America/Chicago date '+%Y-%m-%dT%H:%M:%S%z')"

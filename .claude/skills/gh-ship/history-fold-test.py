@@ -137,5 +137,25 @@ rc, out = fold(d)
 check("tracked legacy file: folds into it, says tracked", rc == 0 and "tracked: stage .gh-ship-history.json" in out
       and not os.path.exists(os.path.join(d, CURRENT)) and len(rows(d)) == 2)
 
+# 13-16. --check: a valid newest row passes; drifted outcome, missing outcome and no row are refused
+GOOD = {"run_id": "2026-12-07T11:00:00-0600", "branch": "fix/x", "outcome": "success"}
+d = repo({"runs": [OLD, GOOD]}, track=False)
+rc, out = fold(d, "--check")
+check("--check: valid newest row passes (old rows not judged)", rc == 0 and "1 row(s) checked, 0 problem(s)" in out)
+d = repo({"runs": [dict(GOOD, outcome="merged-deployed-verified")]}, track=False)
+rc, out = fold(d, "--check")
+check("--check: a drifted outcome word is refused", rc == 4 and "is not one of" in out)
+d = repo({"runs": [GOOD]}, [{"run_id": "2026-12-07T12:00:00-0600", "branch": "fix/y"}])
+rc, out = fold(d, "--check")
+check("--check: a pending row without outcome is refused", rc == 4 and "pending row 1: missing outcome" in out)
+d = repo(None, track=False)
+rc, out = fold(d, "--check")
+check("--check: no row at all is refused, never a silent pass", rc == 4 and "no row to check" in out)
+
+# 17. tracked repo: a legacy outcome in the last COMMITTED row is a record, not judged; the new pending row is
+d = repo({"runs": [dict(GOOD, outcome="merged-deployed-verified")]}, [dict(GOOD, run_id="2026-12-07T13:00:00-0600")])
+rc, out = fold(d, "--check")
+check("--check: tracked repo judges only pending rows, never past records", rc == 0 and "1 row(s) checked, 0 problem(s)" in out)
+
 print(f"{sum(results)} of {len(results)} passed")
 sys.exit(0 if all(results) else 1)

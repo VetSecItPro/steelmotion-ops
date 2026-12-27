@@ -15,16 +15,16 @@ Auth-gated routes are driven with a test account, never skipped.
 ## Phase 2: page health
 
 Each route: loads with 2xx, the content marker is present (not a blank shell or an error page),
-`browser_console_messages` shows no errors, `browser_network_requests` shows no failed requests,
+`console warning` shows no errors, `requests` shows no failed requests,
 security headers present. A 200 that logs a React error to the console is a finding.
 
 ## Phase 3: interactive elements
 
-`browser_snapshot` the page, then drive **every** interactive element:
+`snapshot` the page (this phase audits the whole tree), then drive **every** interactive element:
 
 - **buttons:** click each; capture what happened (navigation, a request, a state change, a console
   error, or nothing - "nothing" is a bug)
-- **forms:** `browser_fill_form` with valid then invalid data; submit; verify validation fires and
+- **forms:** `fill <ref> "<text>"` with valid then invalid data; submit; verify validation fires and
   the success/error path works
 - **links:** each resolves (no 404), internal ones stay in-app
 - **menus/dropdowns/modals:** open, interact, close; verify focus behaviour (ties to `/a11y`)
@@ -55,7 +55,7 @@ a live email blast.
 
 Run the existing skills' logic rather than a second implementation:
 - **Accessibility:** `/a11y`'s automated scan + a keyboard pass on the critical flows
-- **Responsive:** `browser_resize` to key breakpoints, 320px, and 200% zoom; check for overflow,
+- **Responsive:** `resize <w> <h>` to key breakpoints, 320px, and 200% zoom; check for overflow,
   clipping, overlap
 - **Performance:** `/perf`'s lab measurement on the key routes; note against budget
 

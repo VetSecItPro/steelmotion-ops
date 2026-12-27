@@ -30,7 +30,7 @@ PUBLIC_PATTERNS: dict[str, str] = {
     "Tailscale address": r"\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b",
 }
 
-SKIP_DIRS = {".git", "__pycache__", "node_modules"}
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".reports"}  # .reports is gitignored: local run records, never published
 SKIP_FILES = {".sync-rules.local.json", "leak_check.py", "test_publishing.py"}  # the last two hold the patterns and planted cases
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".json", ".yml", ".yaml", ".txt", ""}
 LOCAL_RULES = ".sync-rules.local.json"
